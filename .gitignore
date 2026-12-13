@@ -1,0 +1,71 @@
+# ---------- Dependencies ----------
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# ---------- Next.js ----------
+.next/
+out/
+next-env.d.ts
+
+# ---------- Build output ----------
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# ---------- Environment variables and secrets ----------
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+secrets/
+
+# ---------- Supabase ----------
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+supabase/.env.*
+!supabase/.env.example
+
+# ---------- Logs ----------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Deployment ----------
+.vercel
+.netlify
+
+# ---------- Testing ----------
+.nyc_output/
+playwright-report/
+test-results/
+
+# ---------- Editors ----------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# ---------- Operating system ----------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---------- Misc ----------
+*.local
+.cache/
+tmp/
+temp/
