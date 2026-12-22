@@ -1,10 +1,11 @@
 # Services & Packages: Core Business Data Model (MVP)
 
-Status: **Proposed, finalized for MVP.** Migration 005 (`database/migrations/005_catalog_services_packages.sql`) was applied manually to the live Supabase database through the SQL Editor as role `postgres`, and was verified with read-only queries on 2026-12-17. Its migration-history record is not verified. Migrations 003 and 004 are also applied and verified; their migration-history records are not verified. Depends on `countries` and `nationalities` from migrations 001–002 (reconstructed; see `database/recovery/RECOVERY_NOTES.md`, Migration status).
+Status: **Proposed, finalized for MVP.** Migration 005 (`database/migrations/005_catalog_services_packages.sql`) was applied manually to the live Supabase database through the SQL Editor as role `postgres`, and was verified with read-only queries on 2026-12-17. Its migration-history record is not verified. Migrations 003, 004, 011, 012, and 013 are applied (012 verified live; 011 appears applied; 013 executed successfully in the Supabase project on 2026-12-21). Migration 013 (`database/migrations/013_routes_visa_configuration_document_library.sql`) adds `routes`, normalized Visa configuration, and package validation; its postflight security audit and live RPC integration verification remain pending. Depends on `countries` and `nationalities` from migrations 001–002 (reconstructed; see `database/recovery/RECOVERY_NOTES.md`, Migration status).
 
 ## 0. Decisions carried in
 
-- No separate routes table. A route is the pair (nationality, destination country) and is derived, not stored.
+- **Migration 013 update:** `public.routes` now exists (one row per nationality + destination country pair, with independent `is_active` and no physical deletion). `services.route_id` and `packages.route_id` reference it with composite foreign keys, so nationality + destination must match the route. Routes are created first; services are created inside a route. The earlier derived-route decision is superseded for the database model; the legacy `nationality_id` / `destination_country_id` columns remain and must match the route.
+- No separate routes table. A route is the pair (nationality, destination country) and is derived, not stored. **(Superseded by Migration 013: see the bullet above.)**
 - A service is defined by nationality + destination country + service_type.
 - Supported service types: `visa`, `digital_arrival_card`.
 - A route can have multiple services, at most one per service type.
@@ -23,6 +24,13 @@ Status: **Proposed, finalized for MVP.** Migration 005 (`database/migrations/005
 7. Package activation, package fee validation, and service deactivation are enforced by the backend. Each operation runs atomically and is validated against current database state (see Section 3.1).
 8. A package discount (sum of its items' service fees minus the package service fee) is shown to the customer as a separate pricing line when it is greater than zero. Discounts never apply to government fees.
 9. Services and packages are never physically deleted. They are deactivated instead. Historical references and relationships are preserved (N28).
+
+### 0.2 Migration 013 pricing and package rules
+
+- **Visa pricing** is normalized per Visa service: enabled processing options (`standard`, `express`, `priority`, each with its own duration + unit), enabled entry options (`single`, `double`, `multiple`, each with `validity_days` and `permitted_stay_days`), valid processing + entry combinations, and age-based `government_fee_usd_cents` / `service_fee_usd_cents` per valid combination. A combination is purchasable only when its processing option, entry option, and combination are all enabled.
+- **Digital Arrival Card pricing** stays on `service_price_rules` (age-based, unchanged). Visa pricing uses `visa_price_rules` and is not stored in `service_price_rules`.
+- **Package validation** (`package_validate`) requires exactly one Visa and one Digital Arrival Card service on the package route, both active, complete Visa configuration, complete Digital Arrival Card age pricing, and package service fee ≤ combined component service fees for every purchasable Visa combination and every supported age. Age boundaries are evaluated using both `min_age` and `max_age + 1` boundaries. No package totals, government fees, or discounts are stored.
+- Packages keep their existing flat `service_fee_usd_cents` model; Migration 013 does not add package totals or change package pricing structure.
 
 ## 1. Tables and relationships
 

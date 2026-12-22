@@ -9,6 +9,7 @@
 - The original SQL for Migrations 001 and 002 was executed directly in Supabase and was never saved to Git. These files describe the state the snapshot shows. They may differ from the original in formatting, statement order, and any detail the snapshot does not record.
 - **This documentation update did not execute any SQL** and did not connect to any database. Manual execution of Migrations 003, 004 and 005 against the live Supabase database is recorded in Migration status below; those results come from read-only verification supplied for this review.
 - **Live state and migration-file history are different.** Migrations 003, 004 and 005 were applied manually in the Supabase SQL Editor and verified against the live database on 2026-12-17 (see Current live state and Migration status). Their migration-history records are not verified. Migrations 001 and 002 alone do not reproduce the current live state.
+- **Migration 013 was executed successfully in the Supabase project on 2026-12-21.** That confirms migration execution only. The Migration 013 postflight security audit (`database/scripts/postflight_migration_013_security_readonly.sql`) has not been completed, and live RPC integration verification against the applied schema has not been performed. See Migration status and Open items and uncertainties.
 - **A fresh database rebuilt from `001` to `005` has not been tested.** See Rebuild vs. recovery.
 
 ## Migration status
@@ -18,17 +19,21 @@ Two things are tracked separately:
 - **Live execution:** what was applied to the live database and verified read-only.
 - **Migration-history record:** whether Supabase migration history or this repository records the migration. The repository has no migration-history tracking mechanism (no `supabase/` directory and no migration runner exists in the repo). The Supabase migration-history table was not checked.
 
-| Migration | File | Live database | Verification (read-only, 2026-12-17) | Execution method and role | Migration-history record |
+| Migration | File | Live database | Verification (read-only) | Execution method and role | Migration-history record |
 |---|---|---|---|---|---|
 | 001 | `database/recovery/reconstructed/001_initial_schema.sql` | Part of the existing foundation. Original SQL was run manually in Supabase and was never saved to Git. | Compared against the live schema snapshot (`live_schema_public.sql`). Not re-verified against a rebuild. | Manual, in Supabase. Execution role and date **unverified**. | None recorded. File is reconstructed. |
 | 002 | `database/recovery/reconstructed/002_destinations.sql` | Same as 001. | Same as 001. | Manual, in Supabase. Execution role and date **unverified**. | None recorded. File is reconstructed. |
 | 003 | `003_permissions_and_updated_at.sql` | **Manually applied** and live-verified. | Verified: `public.set_updated_at()` exists and matches the Migration 003 definition; four `BEFORE UPDATE` triggers call it; Section A table grants; Section B `pg_default_acl`. | Supabase SQL Editor, role `postgres`. Execution date **unverified**. | **Not verified.** The Supabase migration-history table has not been inspected. Not an execution failure. |
 | 004 | `004_admin_users_and_activity_log.sql` | **Applied** to the live database. | Verified: tables, owner, RLS, grants, and triggers (see Migrations 004 and 005 live verification). | Supabase SQL Editor, role `postgres`. Executed and verified 2026-12-17. | **Not verified.** The Supabase migration-history table has not been inspected. |
 | 005 | `005_catalog_services_packages.sql` | **Applied** to the live database. | Verified: tables, owner, RLS, grants, triggers, constraints, indexes, and composite foreign keys (see Migrations 004 and 005 live verification). | Supabase SQL Editor, role `postgres`. Executed and verified 2026-12-17. | **Not verified.** Not checked against Supabase migration history. |
+| 011 | `011_admin_login_lockout_and_session.sql` | **Applied** to the live database (inferred from live columns and RPCs; repository header still says NOT APPLIED). | Live columns `failed_login_count`, `locked_until`, `last_activity_at` and RPCs `admin_record_failed_login`, `admin_record_successful_login` present. | Manual, Supabase SQL Editor. Execution date unverified. | **Not verified.** Do not rerun. |
+| 012 | `012_service_management.sql` | **Applied** to the live database and verified successfully (repository header still says NOT APPLIED; file not modified after execution). | Verified live: service management tables, functions, constraints, triggers, and grants. | Manual, Supabase SQL Editor, role `postgres`. Applied before Migration 013 work. | **Not verified.** Do not rerun. Applied schema is the baseline for Migration 013. |
+| 013 | `013_routes_visa_configuration_document_library.sql` | **APPLIED.** Executed successfully in the Supabase project on 2026-12-21. Post-migration checks confirmed `routes`, `document_categories`, and `visa_combinations` exist, and the test-only Visa service was removed by the migration as intended. | Post-migration checks (2026-12-21) confirmed table existence and test service removal. **Postflight security audit not completed. Live RPC integration verification not performed.** | Manual execution in the Supabase project, 2026-12-21. Execution role not independently verified (the migration guard requires `postgres`). | **Not verified.** Do not rerun. Repository header still says NOT APPLIED; file not modified after execution. |
 
 Notes:
 
 - Execution role `postgres` for 003–005 is the intended role. For 004 and 005, the SQL files contain a guard that raises an error unless `current_user` is `postgres`. Table ownership of `postgres` was verified.
+- Migration 013 execution is recorded as successful, but the Migration 013 postflight security audit (`database/scripts/postflight_migration_013_security_readonly.sql`) and live RPC integration verification have not been completed. No claim is made here that all Migration 013 security checks are complete.
 - "Execution method: Supabase SQL Editor" is the method stated in the verification brief for this review. It is not independently confirmed by a query result.
 - The header comments in `004_admin_users_and_activity_log.sql` and `005_catalog_services_packages.sql` record the applied status: manually applied through the Supabase SQL Editor as `postgres`, live-verified on 2026-12-17, migration-history record not verified. They no longer say `DRAFT` or `Not executed`. Only comments were changed; no executable SQL was changed.
 
@@ -36,6 +41,7 @@ Notes:
 
 - **Do not rerun 001 through 005 against the current live database.** The live database already holds the objects these files create.
 - Migrations 004 and 005 use plain `CREATE TABLE` and `CREATE TRIGGER` statements with no `IF NOT EXISTS` guard, so a rerun would fail on the existing tables. The 003 header no longer describes that file as re-runnable. Its idempotence has not been tested. Do not rerun 003 against the live database. Any future reuse requires reviewing the target database's current schema, privileges, functions, and triggers.
+- **Do not rerun Migration 013 against the current live database.** It has been applied; its migration-history record is not verified. Its rerun behavior has not been tested.
 - Any future migration must be checked against the live state before it is run.
 
 ### Rebuild vs. recovery
@@ -165,6 +171,7 @@ This policy does **not** resolve the `supabase_admin` issue (see Default privile
 | `003_permissions_and_updated_at.sql` | Records the changes in Current live state (sections A to C). Manually applied in Supabase (SQL Editor, role `postgres`) and live-verified 2026-12-17. Execution date unverified. **Migration-history record not verified.** Must not be rerun against the live database. |
 | `004_admin_users_and_activity_log.sql` | Applied to the live database (SQL Editor, role `postgres`) and live-verified 2026-12-17. See Migrations 004 and 005 live verification. Migration-history record not verified. |
 | `005_catalog_services_packages.sql` | Applied to the live database (SQL Editor, role `postgres`) and live-verified 2026-12-17. See Migrations 004 and 005 live verification. Migration-history record not verified. |
+| `013_routes_visa_configuration_document_library.sql` | Applied to the live database (Supabase project) on 2026-12-21. Post-migration checks confirmed `routes`, `document_categories`, and `visa_combinations` exist and the test-only Visa service was removed. Postflight security audit and live RPC integration verification are pending. Migration-history record not verified. Must not be rerun. |
 
 Header comments in `004` and `005` record the applied status (manual application as `postgres`, live-verified 2026-12-17, migration-history record not verified). See Migration status.
 
@@ -339,6 +346,7 @@ In the snapshot, `name_ar` is the last column of `countries`, which is consisten
 - **Decision (open):** How to handle the `supabase_admin` default privileges (Discrepancy 6). Options include leaving them as Supabase-managed, or changing them deliberately. Any change requires a separate, reviewed decision. No SQL has been written for this.
 - **Decision (open, partly addressed):** Establish which role actually runs migrations and creates future operational tables. The Migration execution policy selects `postgres` as the intended role, and the SQL Editor session and existing table ownership were verified as `postgres`. Not verified: which role executed the historical, unsaved SQL for 001 and 002. Migration 003 header says it must run as `postgres`. Confirm the role again before creating sensitive tables, because `supabase_admin` defaults would apply to objects created under that role.
 - **Decision (open): migration-history reconciliation** for 003, 004 and 005. See Migration-history reconciliation above. Not executed. The header comments in `003` describe the defaults as they were before correction and should be reviewed at that point. Not changed here.
+- **Pending (Migration 013):** Run the read-only postflight security audit (`database/scripts/postflight_migration_013_security_readonly.sql`) and record the results. Then perform live RPC integration verification of the frontend against the applied Migration 013 schema. Migration execution success is recorded separately and does not mean these checks are complete.
 - **Cleanup (done):** the `DRAFT` / `Not executed` header comments in `004` and `005` were replaced with the applied status. Comment-only change; no executable SQL changed.
 - Confirm the 001/002 split with the original Supabase SQL editor history if it is available.
 - Confirm whether `gen_random_uuid()` is available without extra setup. It is built into PostgreSQL 13+, so no extension should be needed. Verify on a non-production database.

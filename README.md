@@ -2,7 +2,7 @@
 
 Blu Visa is an online visa application platform. It will let people apply for visas to travel to other countries, with eligibility based on the applicant's **passport nationality** (not the country they currently live in).
 
-> **Status:** Project structure only. No application code, database tables, or packages have been added yet.
+> **Status:** In development. Database migrations 001–005 and 011–013 are applied to the Supabase project, and the admin frontend (Phases 1–5) is implemented. See `database/recovery/RECOVERY_NOTES.md` and `docs/database/service-management.md` for current status and pending verification.
 
 ## Who it is for
 
@@ -52,7 +52,7 @@ blu-visa/
   - `seeds/` – Starting data to load into the database (countries, currencies, nationalities).
   - `reference-data/` – Source lists of countries, currencies, and destinations that seeds can be built from.
   - `scripts/` – Helper scripts for database tasks.
-- **`frontend/`** – The Next.js application (public website and admin dashboard). Empty for now.
+- **`frontend/`** – The Next.js application (admin dashboard; public website not yet built).
 - **`backend/`** – Supabase backend code such as Edge Functions. Empty for now.
 - **`assets/`** – Shared files: `flags/`, `icons/`, and `images/`.
 - **`scripts/`** – General helper scripts (for example, setup or maintenance tasks).

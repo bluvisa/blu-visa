@@ -1,11 +1,23 @@
 # Documents & Operations: Requirements, Review, Final Results, and Access
 
-Status: **Confirmed MVP requirements, documented for implementation.** Revised to incorporate the confirmed decisions on age and gender, shared and service-specific documents, version scope, temporary-file handling, Visa rejection, instruction entry, request cancellation, and the earlier decisions on field review, file restrictions, historical select options, drafts, metadata, post-payment corrections, download history, phone and address fields, and final-result replacement. Open questions are in Section 11. No migration written. Nothing applied to Supabase. No SQL, table, policy, or trigger design in this document.
+Status: **Confirmed MVP requirements, documented for implementation.** Revised to incorporate the confirmed decisions on age and gender, shared and service-specific documents, version scope, temporary-file handling, Visa rejection, instruction entry, request cancellation, and the earlier decisions on field review, file restrictions, historical select options, drafts, metadata, post-payment corrections, download history, phone and address fields, and final-result replacement. Open questions are in Section 11. No migration for the document-operations workflow is written. Nothing for that workflow is applied to Supabase. No SQL, table, policy, or trigger design in this document.
 
 Depends on:
 - `docs/database/services-packages.md`: services (nationality + destination country + service type), package items, and the service and package terms used here.
+- `docs/database/service-management.md`: Migration 012 requirement versioning (`service_requirement_versions`, `service_requirements`, `requirement_document_types`) and the Migration 013 central document library (`document_categories`, extended `requirement_document_types`).
 - `docs/database/applications-orders.md`: orders, order travelers, service applications, processing statuses (decisions 28–30, 35–36), derived Application and Order statuses (decisions 31–34), Arrival Card entry and Visa rejection (decisions 35–39), the correction decision (decision 11), and the audit trail (Section 2.7).
 - `docs/database/admin-roles-permissions.md`: admin roles and the permission matrix that govern every operation in this document.
+
+## Migration 013 central document library (APPLIED 2026-12-21)
+
+Migration 013 (executed successfully in the Supabase project on 2026-12-21) adds the central document library used by requirement configuration:
+
+- `document_categories`: six seeded categories — Identity Documents, Travel Documents, Financial Documents, Accommodation Documents, Employment Documents, Other Documents — each with a stable key, English and Arabic names, active/inactive flag, and timestamps.
+- `requirement_document_types` gains `category_key` (required, FK to `document_categories`), `description_en`, `description_ar`, and `icon`. Existing keys (`passport`, `personal_photograph`, `flight_ticket`, `hotel_reservation`) stay stable and are assigned to Identity, Travel, and Accommodation categories by meaning; any other existing type goes to Other Documents.
+- Super Admin and Operations Admin manage categories and document types. Sales Admin and Marketing Admin cannot manage or access them.
+- No physical deletion of categories or document types. A category containing active document types cannot be deactivated; inactive categories cannot be used for new document types. A document type cannot be deactivated while referenced by an active service's effective applied requirements. Inactive document types cannot be selected for new or applied service requirements.
+- Global document type name/description/icon/category changes appear immediately in all service catalogs because applied requirement versions store the stable `document_type_key`, not frozen global display metadata.
+- Order creation must still capture a snapshot of the document metadata (name, description, icon, category) and requirement configuration effective at that moment. No orders tables exist yet; this remains an order-time requirement when orders are implemented (see `applications-orders.md`).
 
 Terms in this document follow those documents.
 
